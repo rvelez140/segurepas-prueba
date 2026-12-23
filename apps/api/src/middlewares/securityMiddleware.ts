@@ -54,20 +54,6 @@ export const configureSecurity = (app: Express) => {
 
   app.use(cors(corsOptions));
 
-  // Sanitización de datos de MongoDB
-  // Previene inyección NoSQL
-  app.use(
-    mongoSanitize({
-      replaceWith: '_',
-      onSanitize: ({ req, key }) => {
-        console.warn(`Intento de inyección NoSQL detectado en: ${key}`);
-      },
-    })
-  );
-
-  // Protección contra HTTP Parameter Pollution
-  app.use(hpp());
-
   // Headers de seguridad adicionales
   app.use((req, res, next) => {
     // Prevenir clickjacking
@@ -87,6 +73,23 @@ export const configureSecurity = (app: Express) => {
 
     next();
   });
+};
+
+/**
+ * Limpieza de los datos recibidos. Debe ir después de leer el cuerpo: antes, req.body no existe
+ * y los operadores de MongoDB ($ne, $gt...) pasarían sin filtrar.
+ */
+export const configureSanitization = (app: Express) => {
+  app.use((req, _res, next) => {
+    // En Express 5 req.query se recalcula en cada lectura: se fija para que la limpieza se conserve
+    const query = mongoSanitize.sanitize({ ...req.query }, { replaceWith: '_' });
+    Object.defineProperty(req, 'query', { value: query, writable: true, configurable: true, enumerable: true });
+    if (req.body && !Buffer.isBuffer(req.body)) mongoSanitize.sanitize(req.body, { replaceWith: '_' });
+    next();
+  });
+
+  // Protección contra HTTP Parameter Pollution
+  app.use(hpp());
 };
 
 /**

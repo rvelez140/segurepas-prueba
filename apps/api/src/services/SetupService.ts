@@ -1,13 +1,10 @@
-import { exec } from 'child_process';
-import { promisify } from 'util';
 import mongoose, { Connection } from 'mongoose';
 import crypto from 'crypto';
 import { SetupConfig } from '../models/SetupConfig';
 import { SetupStatus, IDatabaseConfig, ISetupInput } from '../interfaces/ISetupConfig';
 import { ApiConfig } from '../models/ApiConfig';
+import { ApiProvider } from '../interfaces/IApiConfig';
 import { User } from '../models/User';
-
-const execAsync = promisify(exec);
 
 class SetupService {
   /**
@@ -97,96 +94,6 @@ class SetupService {
   }
 
   /**
-   * Instala MongoDB usando Docker
-   */
-  async installMongoDBDocker(dbConfig: IDatabaseConfig): Promise<{ success: boolean; message: string; containerId?: string }> {
-    try {
-      // Verificar si Docker está instalado
-      try {
-        await execAsync('docker --version');
-      } catch {
-        return {
-          success: false,
-          message: 'Docker no está instalado en el sistema. Por favor, instala Docker primero.',
-        };
-      }
-
-      // Verificar si ya existe un contenedor de MongoDB
-      const { stdout: existingContainers } = await execAsync(
-        'docker ps -a --filter "name=securepass-mongodb-setup" --format "{{.ID}}"'
-      );
-
-      if (existingContainers.trim()) {
-        // Eliminar contenedor existente
-        await execAsync(`docker rm -f securepass-mongodb-setup`);
-      }
-
-      const password = dbConfig.password || this.generateRandomPassword();
-      const username = dbConfig.username || 'securepass_admin';
-      const port = dbConfig.port || 27017;
-
-      // Crear y ejecutar contenedor de MongoDB
-      const { stdout: containerId } = await execAsync(`
-        docker run -d \
-          --name securepass-mongodb-setup \
-          -e MONGO_INITDB_ROOT_USERNAME=${username} \
-          -e MONGO_INITDB_ROOT_PASSWORD=${password} \
-          -e MONGO_INITDB_DATABASE=${dbConfig.database || 'securepass'} \
-          -p ${port}:27017 \
-          --restart unless-stopped \
-          mongo:7.0
-      `);
-
-      // Esperar a que MongoDB esté listo
-      let attempts = 0;
-      const maxAttempts = 30;
-
-      while (attempts < maxAttempts) {
-        try {
-          const testResult = await this.testDatabaseConnection({
-            ...dbConfig,
-            host: 'localhost',
-            port,
-            username,
-            password,
-          });
-
-          if (testResult.success) {
-            return {
-              success: true,
-              message: 'MongoDB instalado y configurado correctamente via Docker',
-              containerId: containerId.trim(),
-            };
-          }
-        } catch {
-          // Ignorar errores durante la espera
-        }
-
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-        attempts++;
-      }
-
-      return {
-        success: false,
-        message: 'MongoDB se instaló pero no responde. Verifica los logs del contenedor.',
-        containerId: containerId.trim(),
-      };
-    } catch (error: any) {
-      return {
-        success: false,
-        message: `Error al instalar MongoDB: ${error.message}`,
-      };
-    }
-  }
-
-  /**
-   * Genera una contraseña aleatoria segura
-   */
-  private generateRandomPassword(): string {
-    return crypto.randomBytes(16).toString('hex');
-  }
-
-  /**
    * Completa la configuración inicial
    */
   async completeSetup(input: ISetupInput): Promise<{ success: boolean; message: string; temporaryCredentials?: { email: string; password: string } }> {
@@ -210,7 +117,7 @@ class SetupService {
       // Configurar APIs si se proporcionaron
       if (input.apis && input.apis.length > 0) {
         for (const apiInput of input.apis) {
-          const apiConfig = await ApiConfig.findOne({ provider: apiInput.provider });
+          const apiConfig = await ApiConfig.findOne({ provider: apiInput.provider as ApiProvider });
           if (apiConfig) {
             apiConfig.isEnabled = apiInput.isEnabled;
             for (const field of apiInput.fields) {
@@ -226,7 +133,7 @@ class SetupService {
       }
 
       // Crear usuario administrador temporal
-      const tempPassword = 'SecurePass2024!';
+      const tempPassword = crypto.randomBytes(18).toString('base64url');
       const tempEmail = 'admin@securepass.local';
 
       // Verificar si ya existe un admin
@@ -249,8 +156,8 @@ class SetupService {
       }
 
       config.status = SetupStatus.COMPLETED;
-      config.temporaryAdminActive = true;
-      config.adminCreated = false;
+      config.temporaryAdminActive = !existingAdmin;
+      config.adminCreated = !!existingAdmin;
       config.installedAt = new Date();
 
       await config.save();
@@ -258,10 +165,7 @@ class SetupService {
       return {
         success: true,
         message: 'Configuración inicial completada exitosamente',
-        temporaryCredentials: {
-          email: tempEmail,
-          password: tempPassword,
-        },
+        ...(!existingAdmin && { temporaryCredentials: { email: tempEmail, password: tempPassword } }),
       };
     } catch (error: any) {
       return {
@@ -375,6 +279,7 @@ class SetupService {
    */
   async needsSetupWizard(): Promise<boolean> {
     try {
+      if (await User.exists({ role: 'admin' })) return false;
       const config = await SetupConfig.findOne();
       if (!config) return true;
       return config.status === SetupStatus.PENDING;

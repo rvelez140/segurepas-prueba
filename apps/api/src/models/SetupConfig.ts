@@ -84,7 +84,7 @@ const setupConfigSchema: Schema = new Schema(
     timestamps: true,
     toJSON: {
       virtuals: true,
-      transform: function (_doc, ret) {
+      transform: function (_doc, ret: any) {
         delete ret.__v;
         ret.id = ret._id;
         delete ret._id;
@@ -99,14 +99,13 @@ const setupConfigSchema: Schema = new Schema(
 );
 
 // Encriptar password antes de guardar
-setupConfigSchema.pre('save', function (next) {
+setupConfigSchema.pre('save', function () {
   const config = this as unknown as ISetupConfig;
   if (config.databaseConfig && config.databaseConfig.password) {
     if (!config.databaseConfig.password.includes(':')) {
       config.databaseConfig.password = encrypt(config.databaseConfig.password);
     }
   }
-  next();
 });
 
 // Método para obtener el password desencriptado

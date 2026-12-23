@@ -3,6 +3,7 @@ import { accessListController } from '../controllers/accessListController';
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware';
 import { createLimiter, readLimiter } from '../middlewares/rateLimitMiddleware';
 import { auditMiddleware } from '../middlewares/auditMiddleware';
+import { whitelistOwnerOrAdmin } from '../middlewares/accessMiddleware';
 import { AuditAction } from '../interfaces/IAuditLog';
 
 const router = Router();
@@ -60,6 +61,7 @@ router.post(
 router.delete(
   '/access-list/whitelist/:document',
   roleMiddleware(['admin', 'residente']),
+  whitelistOwnerOrAdmin,
   auditMiddleware(AuditAction.VISIT_UPDATE, 'whitelist'),
   accessListController.removeFromWhitelist
 );

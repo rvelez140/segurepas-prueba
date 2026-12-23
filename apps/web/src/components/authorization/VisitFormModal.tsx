@@ -1,3 +1,4 @@
+import { notifyVisitsChanged } from '../../hooks/useMyVisits';
 import React, { useEffect, useState } from 'react';
 import VisitFormContent from './VisitFormContent';
 import {
@@ -137,7 +138,9 @@ const VisitFormModal: React.FC<VisitFormModalProps> = ({ isOpen, onClose }) => {
       );
 
       const visit = await authorizeVisit(visitData as VisitData);
-      await sendVisitNotificationEmail(visit.data.id);
+      notifyVisitsChanged();
+      // La visita ya quedó creada: si falla el correo no se muestra como error
+      await sendVisitNotificationEmail(visit.data.id).catch(() => undefined);
       setSuccess(true);
       setFormData({ name: '', email: '', document: '', reason: '', vehiclePlate: '' });
     } catch (err: any) {

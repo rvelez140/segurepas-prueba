@@ -52,6 +52,7 @@ echo -e "${CYAN}Generando valores seguros...${NC}\n"
 # Generar valores aleatorios
 MONGO_PASSWORD=$(openssl rand -base64 32 | tr -d "=+/" | cut -c1-32)
 JWT_SECRET=$(openssl rand -hex 64)
+ADMIN_PASSWORD="Aa1-$(openssl rand -hex 12)"
 
 echo -e "${GREEN}✓ Contraseñas generadas${NC}"
 
@@ -70,6 +71,7 @@ cp "$ENV_EXAMPLE" "$ENV_FILE"
 # Reemplazar valores
 sed -i "s/MONGO_ROOT_PASSWORD=.*/MONGO_ROOT_PASSWORD=${MONGO_PASSWORD}/" "$ENV_FILE"
 sed -i "s/JWT_SECRET=.*/JWT_SECRET=${JWT_SECRET}/" "$ENV_FILE"
+sed -i "s/ADMIN_PASSWORD=.*/ADMIN_PASSWORD=${ADMIN_PASSWORD}/" "$ENV_FILE"
 sed -i "s|REACT_APP_API=.*|REACT_APP_API=http://${SERVER_IP}:8472/api|" "$ENV_FILE"
 sed -i "s|FRONTEND_URL=.*|FRONTEND_URL=http://${SERVER_IP}:8472|" "$ENV_FILE"
 
@@ -87,7 +89,7 @@ echo -e "${GREEN}═════════════════════
 
 echo -e "${CYAN}📋 Valores generados:${NC}"
 echo -e "${YELLOW}MONGO_ROOT_PASSWORD:${NC} ${MONGO_PASSWORD}"
-echo -e "${YELLOW}JWT_SECRET:${NC} ${JWT_SECRET}"
+echo -e "${YELLOW}ADMIN_PASSWORD:${NC} ${ADMIN_PASSWORD}"
 echo -e "${YELLOW}SERVER_IP:${NC} ${SERVER_IP}"
 echo ""
 

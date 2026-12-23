@@ -58,3 +58,6 @@ export const loadToken = (): string | null => {
 export const delToken = () => {
   localStorage.removeItem(TOKEN_KEY);
 };
+
+// Al recargar la página se recupera la sesión antes de la primera petición de cualquier pantalla
+setAuthToken(loadToken());

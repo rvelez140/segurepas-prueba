@@ -70,13 +70,15 @@ services:
       # Base de datos
       MONGODB_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongodb:27017/${MONGO_DB_NAME:-securepass}?authSource=admin
       # Autenticación
-      JWT_SECRET: ${JWT_SECRET}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
-      # Usuario administrador de fábrica
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-factory@securepass.local}
-      ADMIN_USERNAME: ${ADMIN_USERNAME:-factory_admin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Factory@SecureP@ss2024!}
-      ADMIN_NAME: ${ADMIN_NAME:-Administrador de Fábrica}
+      # Primer administrador (sin valores por defecto)
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Define ADMIN_EMAIL en .env}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Define ADMIN_PASSWORD en .env}
+      ADMIN_NAME: ${ADMIN_NAME:-Administrador}
+      SETUP_TOKEN: ${SETUP_TOKEN:-}
+      PAYPAL_WEBHOOK_ID: ${PAYPAL_WEBHOOK_ID:-}
       # Servicios externos
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
@@ -85,6 +87,9 @@ services:
       EMAIL_PORT: ${EMAIL_PORT:-587}
       EMAIL_USER: ${EMAIL_USER:-}
       EMAIL_PASSWORD: ${EMAIL_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      EMAIL_SENDER: ${EMAIL_SENDER:-SecurePass}
+      EMAIL_REPLY: ${EMAIL_REPLY:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:52341}

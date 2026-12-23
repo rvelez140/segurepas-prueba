@@ -1,3 +1,4 @@
+import { jwtSecret } from '../utils/jwtSecret';
 import { Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { UserService } from '../services/UserService';
@@ -16,7 +17,7 @@ export const authMiddleware = async (
       return;
     }
 
-    const decoded = jwt.verify(token, `${process.env.JWT_SECRET}`) as { id: string };
+    const decoded = jwt.verify(token, jwtSecret()) as { id: string };
     const user = await UserService.findById(decoded.id);
 
     if (!user) {

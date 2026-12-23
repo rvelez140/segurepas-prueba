@@ -75,7 +75,7 @@ const apiConfigSchema: Schema = new Schema(
     timestamps: true,
     toJSON: {
       virtuals: true,
-      transform: function (_doc, ret) {
+      transform: function (_doc, ret: any) {
         delete ret.__v;
         ret.id = ret._id;
         delete ret._id;
@@ -93,7 +93,7 @@ const apiConfigSchema: Schema = new Schema(
 );
 
 // Middleware para encriptar campos secretos antes de guardar
-apiConfigSchema.pre('save', function (next) {
+apiConfigSchema.pre('save', function () {
   const config = this as unknown as IApiConfig;
 
   config.fields.forEach((field) => {
@@ -112,7 +112,6 @@ apiConfigSchema.pre('save', function (next) {
     });
   }
 
-  next();
 });
 
 // Método para obtener el valor desencriptado de un campo

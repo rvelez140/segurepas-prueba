@@ -158,7 +158,7 @@ const visitSchema: Schema = new mongoose.Schema(
     toJSON: {
       virtuals: true,
       versionKey: false,
-      transform: (doc, ret) => {
+      transform: (doc, ret: any) => {
         ret.id = ret._id;
         delete ret._id;
         delete ret.__v;
@@ -168,11 +168,10 @@ const visitSchema: Schema = new mongoose.Schema(
 );
 
 // Middleware para actualizar estado cuando expira
-visitSchema.pre<IVisit>('save', function (next) {
+visitSchema.pre<IVisit>('save', function () {
   if (this.authorization.exp < new Date() && this.authorization.state === VisitState.PENDING) {
     this.authorization.state = VisitState.EXPIRED;
   }
-  next();
 });
 
 export const Visit: Model<IVisit> = mongoose.model<IVisit>('Visit', visitSchema);

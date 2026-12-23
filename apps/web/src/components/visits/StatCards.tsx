@@ -1,61 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useMyVisits } from '../../hooks/useMyVisits';
 import styles from '../../styles/visits.module.css';
-import { VisitResponse } from '../../types/visit.types';
-import { getVisitsByResidentId } from '../../api/visit.api';
-import { getAuthenticatedUser } from '../../api/auth.api';
-import { loadToken, setAuthToken } from '../../services/auth.service';
 
 const StatCards = () => {
-  const [visits, setVisits] = useState<VisitResponse[] | null>(null);
-  const [pastVisits, setPastVisits] = useState<VisitResponse[] | null>(null);
-  const [authorizations, setAuthorizations] = useState<VisitResponse[] | null>(null);
-  const [actives, setActives] = useState<VisitResponse[] | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const getVisits = async () => {
-      try {
-        const token = loadToken();
-        setAuthToken(token);
-        const user = await getAuthenticatedUser();
-        setVisits(await getVisitsByResidentId(user._id));
-        setIsLoading(false);
-      } catch (error) {
-        console.error(`Ocurrio un error al obtener visitas`, error);
-      }
-    };
-
-    const getActives = async () => {
-      setActives(
-        visits?.filter((visit) => visit.authorization.state === 'aprobada') as VisitResponse[]
-      );
-    };
-
-    const getAuthorizations = async () => {
-      setAuthorizations(
-        visits?.filter(
-          (visit) =>
-            visit.authorization.state === 'pendiente' || visit.authorization.state === 'aprobada'
-        ) as VisitResponse[]
-      );
-    };
-
-    const getPastVisits = async () => {
-      setPastVisits(
-        visits?.filter(
-          (visit) =>
-            visit.authorization.state === 'finalizada' ||
-            visit.authorization.state === 'rechazada' ||
-            visit.authorization.state === 'expirada'
-        ) as VisitResponse[]
-      );
-    };
-
-    getVisits();
-    getActives();
-    getAuthorizations();
-    getPastVisits();
-  }, [visits]);
+  const { visits, isLoading } = useMyVisits();
+  const byState = (...states: string[]) => visits.filter((visit) => states.includes(visit.authorization.state));
+  const actives = byState('aprobada');
+  const authorizations = byState('pendiente', 'aprobada');
+  const pastVisits = byState('finalizada', 'rechazada', 'expirada');
 
   const stats = [
     { label: 'Autorizaciones', value: authorizations?.length },

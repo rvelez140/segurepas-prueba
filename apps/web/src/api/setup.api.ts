@@ -2,6 +2,12 @@ import axios from 'axios';
 
 const API_URL = process.env.REACT_APP_API;
 
+let setupToken = '';
+export const setSetupToken = (value: string) => {
+  setupToken = value;
+};
+const withToken = () => ({ headers: { 'x-setup-token': setupToken } });
+
 export interface DatabaseConfig {
   host: string;
   port: number;
@@ -42,12 +48,6 @@ export interface SetupCheckResponse {
 export interface TestConnectionResult {
   success: boolean;
   message: string;
-}
-
-export interface InstallMongoDBResult {
-  success: boolean;
-  message: string;
-  containerId?: string;
 }
 
 export interface CompleteSetupResult {
@@ -111,8 +111,9 @@ export const checkSetupNeeded = async (): Promise<SetupCheckResponse> => {
     const response = await axios.get<SetupCheckResponse>(`${API_URL}/setup/needs-wizard`);
     return response.data;
   } catch (error: any) {
+    // Un fallo de conexión no significa que falte instalar: se queda en la pantalla de entrada
     return {
-      needsWizard: true,
+      needsWizard: false,
       needsAdminCreation: false,
       error: 'No se pudo conectar al servidor',
     };
@@ -124,7 +125,7 @@ export const checkSetupNeeded = async (): Promise<SetupCheckResponse> => {
  */
 export const testDatabaseConnection = async (config: DatabaseConfig): Promise<TestConnectionResult> => {
   try {
-    const response = await axios.post<TestConnectionResult>(`${API_URL}/setup/test-database`, config);
+    const response = await axios.post<TestConnectionResult>(`${API_URL}/setup/test-database`, config, withToken());
     return response.data;
   } catch (error: any) {
     if (error.response) {
@@ -133,24 +134,6 @@ export const testDatabaseConnection = async (config: DatabaseConfig): Promise<Te
     return {
       success: false,
       message: 'Error al conectar con el servidor',
-    };
-  }
-};
-
-/**
- * Instala MongoDB usando Docker
- */
-export const installMongoDB = async (config: Partial<DatabaseConfig>): Promise<InstallMongoDBResult> => {
-  try {
-    const response = await axios.post<InstallMongoDBResult>(`${API_URL}/setup/install-mongodb`, config);
-    return response.data;
-  } catch (error: any) {
-    if (error.response) {
-      return error.response.data;
-    }
-    return {
-      success: false,
-      message: 'Error al instalar MongoDB',
     };
   }
 };
@@ -166,7 +149,7 @@ export const completeSetup = async (
     const response = await axios.post<CompleteSetupResult>(`${API_URL}/setup/complete`, {
       database,
       apis,
-    });
+    }, withToken());
     return response.data;
   } catch (error: any) {
     if (error.response) {
@@ -184,7 +167,7 @@ export const completeSetup = async (
  */
 export const getAvailableApis = async (): Promise<AvailableApi[]> => {
   try {
-    const response = await axios.get<AvailableApi[]>(`${API_URL}/setup/apis`);
+    const response = await axios.get<AvailableApi[]>(`${API_URL}/setup/apis`, withToken());
     return response.data;
   } catch (error: any) {
     return [];

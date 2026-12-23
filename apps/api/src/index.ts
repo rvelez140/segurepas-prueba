@@ -19,7 +19,7 @@ import qrLoginRoutes from './routes/qrLoginRoutes';
 import magicLinkRoutes from './routes/magicLinkRoutes';
 import apiConfigRoutes from './routes/apiConfigRoutes';
 import setupRoutes from './routes/setupRoutes';
-import { configureSecurity } from './middlewares/securityMiddleware';
+import { configureSecurity, configureSanitization } from './middlewares/securityMiddleware';
 import { generalLimiter } from './middlewares/rateLimitMiddleware';
 import { webSocketService } from './services/WebSocketService';
 import { setupSwagger } from './config/swagger';
@@ -28,6 +28,9 @@ import { initAdminUser } from './utils/initAdminUser';
 import { apiConfigService } from './services/ApiConfigService';
 
 const app = express();
+
+// Detrás de nginx: sin esto todos los clientes comparten el mismo límite de peticiones
+app.set('trust proxy', 1);
 
 // Inicializar Sentry para monitoreo de errores (debe ser lo primero)
 initSentry(app);
@@ -38,8 +41,14 @@ configureSecurity(app);
 // Rate limiting general
 app.use(generalLimiter);
 
+// Stripe firma el cuerpo tal como llega: debe leerse sin convertir a JSON
+app.use('/api/webhooks/stripe', express.raw({ type: 'application/json' }));
+
 // Body parser
 app.use(express.json({ limit: '10mb' }));
+
+// Bloquear operadores de MongoDB en lo recibido
+configureSanitization(app);
 
 // Swagger Documentation
 setupSwagger(app);
@@ -75,6 +84,19 @@ mongoose
     process.exit(1);
   });
 
+// Van antes que las rutas de /api: algunas de aquellas exigen sesión a todo lo que les siga
+// Nuevas rutas para autenticación avanzada
+app.use('/api/2fa', twoFactorRoutes);
+app.use('/api/devices', deviceRoutes);
+app.use('/api/qr-login', qrLoginRoutes);
+app.use('/api/magic-link', magicLinkRoutes);
+
+// Rutas de configuración de APIs (solo admin)
+app.use('/api/config/apis', apiConfigRoutes);
+
+// Rutas de setup inicial (configuración de primera vez)
+app.use('/api/setup', setupRoutes);
+
 app.use(
   '/api',
   visitRoutes,
@@ -89,18 +111,6 @@ app.use(
   parkingRoutes,
   notificationRoutes
 );
-
-// Nuevas rutas para autenticación avanzada
-app.use('/api/2fa', twoFactorRoutes);
-app.use('/api/devices', deviceRoutes);
-app.use('/api/qr-login', qrLoginRoutes);
-app.use('/api/magic-link', magicLinkRoutes);
-
-// Rutas de configuración de APIs (solo admin)
-app.use('/api/config/apis', apiConfigRoutes);
-
-// Rutas de setup inicial (configuración de primera vez)
-app.use('/api/setup', setupRoutes);
 
 // Configurar error handler de Sentry (debe ser después de las rutas)
 setupSentryErrorHandler(app);

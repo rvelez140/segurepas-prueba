@@ -5,7 +5,7 @@ import {
   ApiConfigInput,
   AvailableApi,
   testDatabaseConnection,
-  installMongoDB,
+  setSetupToken,
   completeSetup,
   getAvailableApis,
   checkSetupNeeded,
@@ -32,7 +32,7 @@ const Setup: React.FC = () => {
     useDocker: false,
   });
   const [dbTested, setDbTested] = useState(false);
-  const [installingDocker, setInstallingDocker] = useState(false);
+  const [token, setToken] = useState('');
 
   // API configs
   const [availableApis, setAvailableApis] = useState<AvailableApi[]>([]);
@@ -56,6 +56,7 @@ const Setup: React.FC = () => {
   }, [navigate]);
 
   useEffect(() => {
+    if (!dbTested) return;
     const loadApis = async () => {
       const apis = await getAvailableApis();
       setAvailableApis(apis);
@@ -71,7 +72,7 @@ const Setup: React.FC = () => {
       setApiConfigs(initialConfigs);
     };
     loadApis();
-  }, []);
+  }, [dbTested]);
 
   const handleTestConnection = async () => {
     setIsLoading(true);
@@ -89,33 +90,6 @@ const Setup: React.FC = () => {
     }
 
     setIsLoading(false);
-  };
-
-  const handleInstallDocker = async () => {
-    setInstallingDocker(true);
-    setError('');
-    setSuccess('');
-
-    const result = await installMongoDB({
-      port: dbConfig.port,
-      database: dbConfig.database,
-      username: dbConfig.username || 'securepass_admin',
-      password: dbConfig.password || '',
-    });
-
-    if (result.success) {
-      setSuccess(result.message);
-      setDbConfig((prev) => ({
-        ...prev,
-        host: 'localhost',
-        useDocker: true,
-      }));
-      setDbTested(true);
-    } else {
-      setError(result.message);
-    }
-
-    setInstallingDocker(false);
   };
 
   const handleCompleteSetup = async () => {
@@ -174,6 +148,19 @@ const Setup: React.FC = () => {
       </p>
 
       <div className={styles.formSection}>
+        <div className={styles.formGroup}>
+          <label>Clave de instalación (SETUP_TOKEN del servidor)</label>
+          <input
+            type="password"
+            value={token}
+            onChange={(e) => {
+              setToken(e.target.value);
+              setSetupToken(e.target.value);
+              setDbTested(false);
+            }}
+            autoComplete="off"
+          />
+        </div>
         <div className={styles.formRow}>
           <div className={styles.formGroup}>
             <label>Host</label>
@@ -245,18 +232,6 @@ const Setup: React.FC = () => {
           className={styles.primaryButton}
         >
           Siguiente
-        </button>
-      </div>
-
-      <div className={styles.dockerSection}>
-        <h3>No tiene MongoDB instalado?</h3>
-        <p>Puede instalar MongoDB automaticamente usando Docker.</p>
-        <button
-          onClick={handleInstallDocker}
-          disabled={installingDocker}
-          className={styles.dockerButton}
-        >
-          {installingDocker ? 'Instalando MongoDB...' : 'Instalar MongoDB con Docker'}
         </button>
       </div>
     </div>

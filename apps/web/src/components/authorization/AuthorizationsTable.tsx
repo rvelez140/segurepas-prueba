@@ -1,17 +1,17 @@
-import { deleteVisit, getVisitsByResidentId } from '../../api/visit.api';
+import { deleteVisit } from '../../api/visit.api';
 import styles from '../../styles/visits.module.css';
 import { FaEdit, FaQrcode, FaShare, FaTimes, FaTrash } from 'react-icons/fa';
 import { VisitResponse } from '../../types/visit.types';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { notifyVisitsChanged, useMyVisits } from '../../hooks/useMyVisits';
 import QRModal from './QRModal';
-import { loadToken, setAuthToken } from '../../services/auth.service';
-import { getAuthenticatedUser } from '../../api/auth.api';
 import EditVisitModal from './EditVisitModal';
 
 const AuthorizationsTable: React.FC = () => {
-  const [visits, setVisits] = useState<VisitResponse[] | null>(null);
-  const [authorizations, setAuthorizations] = useState<VisitResponse[] | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { visits, isLoading } = useMyVisits();
+  const authorizations = visits.filter((visit) =>
+    ['pendiente', 'aprobada'].includes(visit.authorization.state)
+  );
   const [selectedQR, setSelectedQR] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -20,32 +20,6 @@ const AuthorizationsTable: React.FC = () => {
   const [visitToShare, setVisitToShare] = useState<VisitResponse | null>(null);
   const [visitToDelete, setVisitToDelete] = useState<VisitResponse | null>(null);
   const qrModalRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const getVisits = async () => {
-      try {
-        const token = loadToken();
-        setAuthToken(token);
-        const user = await getAuthenticatedUser();
-        setVisits(await getVisitsByResidentId(user._id));
-        setIsLoading(false);
-      } catch (error) {
-        console.error(`Ocurrió un error al obtener visitas`, error);
-      }
-    };
-
-    const getAuthorizations = async () => {
-      setAuthorizations(
-        visits?.filter(
-          (visit) =>
-            visit.authorization.state === 'pendiente' || visit.authorization.state === 'aprobada'
-        ) as VisitResponse[]
-      );
-    };
-
-    getVisits();
-    getAuthorizations();
-  }, [visits]);
 
   const handleShowQR = (visit: VisitResponse) => {
     setSelectedQR(true);
@@ -78,13 +52,7 @@ const AuthorizationsTable: React.FC = () => {
   };
 
   const handleVisitUpdated = () => {
-    const token = loadToken();
-    setAuthToken(token);
-    getAuthenticatedUser().then((user) => {
-      getVisitsByResidentId(user._id).then((visits) => {
-        setVisits(visits);
-      });
-    });
+    notifyVisitsChanged();
     setEditModalOpen(false);
   };
 
@@ -100,8 +68,8 @@ const AuthorizationsTable: React.FC = () => {
 
   const handleConfirmDelete = async () => {
     const visit = visitToDelete as VisitResponse;
-    console.log(visit);
     await deleteVisit(visit.id);
+    notifyVisitsChanged();
     handleCloseDeleteModal();
   };
 

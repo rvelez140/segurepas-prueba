@@ -131,7 +131,7 @@ const userSchema: Schema = new mongoose.Schema(
     timestamps: false,
     toJSON: {
       virtuals: true,
-      transform: function (doc, ret) {
+      transform: function (doc, ret: any) {
         delete ret.auth;
         delete ret.__v;
         ret.id = ret._id;
@@ -142,25 +142,19 @@ const userSchema: Schema = new mongoose.Schema(
 );
 
 // Validación personalizada para asegurar que al menos email o username esté presente
-userSchema.pre('validate', function (this: IUser, next) {
+userSchema.pre('validate', function (this: IUser) {
   if (!this.auth.email && !this.auth.username) {
     this.invalidate('auth', 'Se requiere al menos un email o nombre de usuario');
   }
-  next();
 });
 
 // Middleware para hashear la contraseña antes de guardar
-userSchema.pre<IUser>('save', async function (next) {
-  if (!this.isModified('auth.password')) return next();
+userSchema.pre<IUser>('save', async function () {
+  if (!this.isModified('auth.password')) return;
 
-  try {
-    const salt = await bcrypt.genSalt(10);
-    this.auth.password = await bcrypt.hash(this.auth.password, salt);
-    this.updateDate = new Date();
-    next();
-  } catch (err: any) {
-    next(err);
-  }
+  const salt = await bcrypt.genSalt(10);
+  this.auth.password = await bcrypt.hash(this.auth.password, salt);
+  this.updateDate = new Date();
 });
 
 // Método para comparar contraseñas

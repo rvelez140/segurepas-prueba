@@ -29,7 +29,7 @@ const QRModal = forwardRef<HTMLDivElement, QRModalProps>(({ isOpen, visit, onClo
     if (visit && isOpen && isGenerated) {
       const interval = setInterval(() => {
         generateQr(visit);
-      }, 2000);
+      }, 5000);
       return () => {
         clearInterval(interval);
       };

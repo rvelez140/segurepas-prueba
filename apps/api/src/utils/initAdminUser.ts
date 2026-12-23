@@ -1,191 +1,57 @@
 import { User } from '../models/User';
+import { AuditLogService } from '../services/AuditLogService';
+import { AuditAction, AuditSeverity } from '../interfaces/IAuditLog';
 
-/**
- * SecurePass - Inicialización de Usuario de Fábrica
- * ==================================================
- * ISO 27001 - A.9.2.1: Registro y cancelación del registro de usuario
- * ISO 27001 - A.9.4.3: Sistema de gestión de contraseñas
- *
- * CREDENCIALES DE FÁBRICA POR DEFECTO:
- * ------------------------------------
- * Email:    factory@securepass.local
- * Usuario:  factory_admin
- * Password: Factory@SecureP@ss2024!
- *
- * IMPORTANTE: Estas credenciales DEBEN ser cambiadas después del primer login.
- * El sistema registrará un evento de auditoría cuando se use el usuario de fábrica.
- */
+// Claves que estuvieron publicadas en el repositorio: no se aceptan.
+const PUBLISHED = ['Factory@SecureP@ss2024!', 'SecurePass2024!', 'Admin12345!', 'Password123!'];
 
-// Constantes de configuración de fábrica
-const FACTORY_DEFAULTS = {
-  email: 'factory@securepass.local',
-  username: 'factory_admin',
-  password: 'Factory@SecureP@ss2024!',
-  name: 'Administrador de Fábrica',
-};
-
-/**
- * Valida que la contraseña cumpla con los requisitos de seguridad ISO 27001
- * Control A.9.4.3: Sistema de gestión de contraseñas
- */
-function validatePasswordStrength(password: string): boolean {
-  // Mínimo 12 caracteres para cumplir con ISO 27001
-  if (password.length < 12) return false;
-
-  // Debe contener: mayúscula, minúscula, número y símbolo
-  const hasUpperCase = /[A-Z]/.test(password);
-  const hasLowerCase = /[a-z]/.test(password);
-  const hasNumbers = /\d/.test(password);
-  const hasSymbols = /[!@#$%^&*(),.?":{}|<>]/.test(password);
-
-  return hasUpperCase && hasLowerCase && hasNumbers && hasSymbols;
+export function isStrongPassword(password: string): boolean {
+  return (
+    password.length >= 12 &&
+    /[A-Z]/.test(password) &&
+    /[a-z]/.test(password) &&
+    /\d/.test(password) &&
+    /[^A-Za-z0-9]/.test(password) &&
+    !PUBLISHED.includes(password)
+  );
 }
 
-/**
- * Verifica si la contraseña es una contraseña de fábrica conocida
- */
-function isFactoryPassword(password: string): boolean {
-  const factoryPasswords = [
-    FACTORY_DEFAULTS.password,
-    'admin',
-    'Admin12345!',
-    'password',
-    'Password123!',
-  ];
-  return factoryPasswords.includes(password);
-}
-
-/**
- * Inicializa el usuario administrador de fábrica
- * Este usuario permite el acceso inicial al sistema para configuración
- */
+/** Crea el primer administrador con ADMIN_EMAIL y ADMIN_PASSWORD. No hay valores por defecto. */
 export async function initAdminUser(): Promise<void> {
   try {
-    // Configuración del usuario admin desde variables de entorno o valores de fábrica
-    const ADMIN_EMAIL = process.env.ADMIN_EMAIL || FACTORY_DEFAULTS.email;
-    const ADMIN_USERNAME = process.env.ADMIN_USERNAME || FACTORY_DEFAULTS.username;
-    const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || FACTORY_DEFAULTS.password;
-    const ADMIN_NAME = process.env.ADMIN_NAME || FACTORY_DEFAULTS.name;
+    const { ADMIN_EMAIL: email, ADMIN_PASSWORD: password, ADMIN_USERNAME, ADMIN_NAME } = process.env;
 
-    console.log('');
-    console.log('╔══════════════════════════════════════════════════════════════╗');
-    console.log('║     SecurePass - Inicialización de Usuario de Fábrica        ║');
-    console.log('║     ISO 27001 - Control A.9.2.1                              ║');
-    console.log('╚══════════════════════════════════════════════════════════════╝');
+    const factory = await User.findOne({ 'auth.email': 'factory@securepass.local' }).select('+auth.password');
+    if (factory && (await factory.comparePassword(PUBLISHED[0]))) {
+      console.error('✗ PELIGRO: existe factory@securepass.local con la clave publicada. Cámbiala o borra el usuario.');
+    }
+    if (await User.exists({ role: 'admin' })) return;
 
-    // Verificar si ya existe un usuario admin por email o username
-    const existingAdmin = await User.findOne({
-      $or: [{ 'auth.email': ADMIN_EMAIL }, { 'auth.username': ADMIN_USERNAME }],
-    });
-
-    if (existingAdmin) {
-      // Verificar si necesita actualización del username
-      if (!existingAdmin.auth.username && ADMIN_USERNAME) {
-        existingAdmin.auth.username = ADMIN_USERNAME;
-        await existingAdmin.save();
-        console.log('✓ Usuario administrador actualizado con username:', ADMIN_USERNAME);
-      } else {
-        console.log('✓ Usuario administrador ya existe en el sistema');
-
-        // Advertencia si está usando credenciales de fábrica
-        if (isFactoryPassword(ADMIN_PASSWORD)) {
-          console.log('');
-          console.log('⚠️  ════════════════════════════════════════════════════════════');
-          console.log('⚠️  ADVERTENCIA DE SEGURIDAD ISO 27001');
-          console.log('⚠️  ════════════════════════════════════════════════════════════');
-          console.log('⚠️  El sistema está configurado con credenciales de fábrica.');
-          console.log('⚠️  Por favor, cambie las credenciales inmediatamente.');
-          console.log('⚠️  Control A.9.4.3: Sistema de gestión de contraseñas');
-          console.log('⚠️  ════════════════════════════════════════════════════════════');
-        }
-      }
+    if (!email || !password) {
+      console.warn('No hay administrador. Define ADMIN_EMAIL y ADMIN_PASSWORD y reinicia.');
+      return;
+    }
+    if (!isStrongPassword(password)) {
+      console.error('✗ ADMIN_PASSWORD no sirve: usa 12 caracteres o más con mayúscula, minúscula, número y símbolo.');
       return;
     }
 
-    // Validar fortaleza de la contraseña
-    if (!validatePasswordStrength(ADMIN_PASSWORD)) {
-      console.log('');
-      console.log('⚠️  La contraseña configurada no cumple con los requisitos ISO 27001:');
-      console.log('    - Mínimo 12 caracteres');
-      console.log('    - Al menos una mayúscula');
-      console.log('    - Al menos una minúscula');
-      console.log('    - Al menos un número');
-      console.log('    - Al menos un símbolo (!@#$%^&*...)');
-      console.log('');
-      console.log('    Usando contraseña de fábrica por defecto...');
-    }
-
-    // Crear el usuario administrador con credenciales de fábrica
-    const adminUser = new User({
-      auth: {
-        email: ADMIN_EMAIL,
-        username: ADMIN_USERNAME,
-        password: ADMIN_PASSWORD,
-        twoFactorEnabled: false,
-      },
-      name: ADMIN_NAME,
+    const admin = await User.create({
+      auth: { email, username: ADMIN_USERNAME || undefined, password },
+      name: ADMIN_NAME || 'Administrador',
       role: 'admin',
-      registerDate: new Date(),
-      updateDate: new Date(),
       lastAccess: new Date(),
     });
-
-    await adminUser.save();
-
-    console.log('');
-    console.log('✓ Usuario administrador de fábrica creado exitosamente');
-    console.log('');
-    console.log('╔══════════════════════════════════════════════════════════════╗');
-    console.log('║                CREDENCIALES DE ACCESO                        ║');
-    console.log('╠══════════════════════════════════════════════════════════════╣');
-    console.log(`║  Email:     ${ADMIN_EMAIL.padEnd(48)}║`);
-    console.log(`║  Usuario:   ${ADMIN_USERNAME.padEnd(48)}║`);
-    console.log(`║  Password:  ${ADMIN_PASSWORD.padEnd(48)}║`);
-    console.log('╠══════════════════════════════════════════════════════════════╣');
-    console.log('║  ⚠️  IMPORTANTE: Cambie estas credenciales después del       ║');
-    console.log('║     primer inicio de sesión para cumplir con ISO 27001.      ║');
-    console.log('╚══════════════════════════════════════════════════════════════╝');
-    console.log('');
-
-    // Registrar evento de auditoría si existe el servicio
-    try {
-      const { AuditService } = await import('../services/AuditService');
-      await AuditService.log({
-        action: 'FACTORY_USER_CREATED',
-        severity: 'HIGH',
-        resource: 'User',
-        resourceId: adminUser._id?.toString() || 'unknown',
-        details: {
-          message: 'Usuario de fábrica creado durante inicialización del sistema',
-          email: ADMIN_EMAIL,
-          username: ADMIN_USERNAME,
-          isFactoryPassword: isFactoryPassword(ADMIN_PASSWORD),
-        },
-        success: true,
-        ipAddress: '127.0.0.1',
-        userAgent: 'SecurePass-Init',
-      });
-    } catch {
-      // Si el servicio de auditoría no está disponible, continuamos
-      console.log('ℹ️  Servicio de auditoría no disponible durante inicialización');
-    }
-  } catch (error: any) {
-    console.error('');
-    console.error('╔══════════════════════════════════════════════════════════════╗');
-    console.error('║  ✗ ERROR: No se pudo crear el usuario administrador          ║');
-    console.error('╠══════════════════════════════════════════════════════════════╣');
-    console.error(`║  ${error.message.substring(0, 60).padEnd(60)}║`);
-    console.error('╚══════════════════════════════════════════════════════════════╝');
-    // No lanzamos el error para que la aplicación continúe iniciando
+    console.log('✓ Administrador creado:', email);
+    await AuditLogService.log({
+      action: AuditAction.USER_CREATE,
+      severity: AuditSeverity.WARNING,
+      resource: 'User',
+      resourceId: String(admin._id),
+      details: { origen: 'arranque' },
+      success: true,
+    } as Parameters<typeof AuditLogService.log>[0]).catch(() => undefined);
+  } catch (error) {
+    console.error('✗ No se pudo crear el administrador:', (error as Error).message);
   }
 }
-
-/**
- * Exporta las credenciales de fábrica por defecto para documentación
- */
-export const factoryCredentials = {
-  email: FACTORY_DEFAULTS.email,
-  username: FACTORY_DEFAULTS.username,
-  password: FACTORY_DEFAULTS.password,
-  name: FACTORY_DEFAULTS.name,
-};

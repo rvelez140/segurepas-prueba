@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { setupService } from '../services/SetupService';
-import { authMiddleware } from '../middlewares/authMiddleware';
+import { allow, setupGuard } from '../middlewares/accessMiddleware';
 
 const router = Router();
 
@@ -50,7 +50,7 @@ router.get('/needs-wizard', async (_req: Request, res: Response) => {
  * @desc Prueba la conexión a la base de datos
  * @access Public (solo durante setup)
  */
-router.post('/test-database', async (req: Request, res: Response): Promise<void> => {
+router.post('/test-database', setupGuard, async (req: Request, res: Response): Promise<void> => {
   try {
     const { host, port, database, username, password } = req.body;
 
@@ -81,38 +81,11 @@ router.post('/test-database', async (req: Request, res: Response): Promise<void>
 });
 
 /**
- * @route POST /setup/install-mongodb
- * @desc Instala MongoDB usando Docker
- * @access Public (solo durante setup)
- */
-router.post('/install-mongodb', async (req: Request, res: Response) => {
-  try {
-    const { port, database, username, password } = req.body;
-
-    const result = await setupService.installMongoDBDocker({
-      host: 'localhost',
-      port: port || 27017,
-      database: database || 'securepass',
-      username: username || '',
-      password: password || '',
-      useDocker: true,
-    });
-
-    res.json(result);
-  } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
-});
-
-/**
  * @route POST /setup/complete
  * @desc Completa la configuración inicial
  * @access Public (solo durante setup inicial)
  */
-router.post('/complete', async (req: Request, res: Response): Promise<void> => {
+router.post('/complete', setupGuard, async (req: Request, res: Response): Promise<void> => {
   try {
     const { database, apis } = req.body;
 
@@ -143,7 +116,7 @@ router.post('/complete', async (req: Request, res: Response): Promise<void> => {
  * @desc Obtiene los proveedores de API disponibles
  * @access Public (durante setup)
  */
-router.get('/apis', async (_req: Request, res: Response) => {
+router.get('/apis', setupGuard, async (_req: Request, res: Response) => {
   try {
     const apis = await setupService.getAvailableApis();
     res.json(apis);
@@ -160,7 +133,7 @@ router.get('/apis', async (_req: Request, res: Response) => {
  * @desc Crea el usuario administrador permanente
  * @access Authenticated (con admin temporal)
  */
-router.post('/create-admin', authMiddleware, async (req: Request, res: Response): Promise<void> => {
+router.post('/create-admin', ...allow('admin'), async (req: Request, res: Response): Promise<void> => {
   try {
     const { email, password, name, username } = req.body;
 

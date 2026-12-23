@@ -35,24 +35,30 @@ export class VisitService {
     const visit = await Visit.create({
       ...visitData,
       qrId: this.generateQRId(),
-      'authorization.state': VisitState.PENDING,
-      'authorization.date': new Date(),
-      'authorization.exp': e,
+      authorization: {
+        ...visitData.authorization,
+        state: VisitState.PENDING,
+        date: new Date(),
+        exp: e,
+      },
     });
 
     return visit.populate('authorization.resident', 'name apartment');
   }
 
-  static async updateVisitData(document: string, updateData: Partial<Omit<IVisitInput, '_id'>>) {
+  static async updateVisitData(
+    document: string,
+    updateData: Partial<Omit<IVisitInput, '_id'>>,
+    residentId?: string
+  ) {
     const flattenedUpdate = flattenObject({
       ...updateData,
       updateDate: new Date(),
     });
 
     const result = await Visit.updateMany(
-      { 'visit.document': document },
-      { $set: flattenedUpdate },
-      { new: true }
+      { 'visit.document': document, ...(residentId && { 'authorization.resident': residentId }) },
+      { $set: flattenedUpdate }
     ).exec();
 
     if (result.modifiedCount === 0) return [];

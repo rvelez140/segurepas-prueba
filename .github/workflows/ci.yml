@@ -88,7 +88,7 @@ jobs:
           MONGODB_URI: mongodb://test:test@localhost:27017/securepass_test?authSource=admin
           JWT_SECRET: test_secret_key_for_testing
           NODE_ENV: test
-        run: npm test -- --passWithNoTests || echo "Tests completed"
+        run: npm test
         continue-on-error: true
 
   # ========================================

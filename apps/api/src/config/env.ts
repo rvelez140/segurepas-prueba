@@ -15,26 +15,29 @@ const checkEnv = (key: string): string => {
   return value;
 };
 
+// Servicios opcionales: sin ellos la API arranca y solo se apaga esa función
+const optional = (key: string, fallback = ''): string => process.env[key] || fallback;
+
 export const env = {
   MONGODB_URI: checkEnv('MONGODB_URI'),
-  MONGO_ROOT_USER: checkEnv('MONGO_ROOT_USER'),
-  MONGO_ROOT_PASSWORD: checkEnv('MONGO_ROOT_PASSWORD'),
-  MONGO_DB_NAME: checkEnv('MONGO_DB_NAME'),
+  MONGO_ROOT_USER: optional('MONGO_ROOT_USER'),
+  MONGO_ROOT_PASSWORD: optional('MONGO_ROOT_PASSWORD'),
+  MONGO_DB_NAME: optional('MONGO_DB_NAME'),
 
-  PORT: checkEnv('PORT') || '8000',
-  MONGODB_PORT: checkEnv('MONGODB_PORT'),
-  JWT_SECRET: checkEnv('JWT_SECRET') || 'jwtSecret',
+  PORT: optional('PORT', '48721'),
+  MONGODB_PORT: optional('MONGODB_PORT'),
+  JWT_SECRET: checkEnv('JWT_SECRET'),
 
-  CLOUDINARY_CLOUD_NAME: checkEnv('CLOUDINARY_CLOUD_NAME'),
-  CLOUDINARY_API_KEY: checkEnv('CLOUDINARY_API_KEY'),
-  CLOUDINARY_API_SECRET: checkEnv('CLOUDINARY_API_SECRET'),
+  CLOUDINARY_CLOUD_NAME: optional('CLOUDINARY_CLOUD_NAME'),
+  CLOUDINARY_API_KEY: optional('CLOUDINARY_API_KEY'),
+  CLOUDINARY_API_SECRET: optional('CLOUDINARY_API_SECRET'),
 
-  EMAIL_USER: checkEnv('EMAIL_USER'),
-  EMAIL_PASSWORD: checkEnv('EMAIL_PASSWORD'),
-  EMAIL_FROM: checkEnv('EMAIL_FROM'),
-  EMAIL_SENDER: checkEnv('EMAIL_SENDER'),
-  EMAIL_REPLY: checkEnv('EMAIL_REPLY'),
-  NODE_ENV: checkEnv('NODE_ENV'),
+  EMAIL_USER: optional('EMAIL_USER'),
+  EMAIL_PASSWORD: optional('EMAIL_PASSWORD'),
+  EMAIL_FROM: optional('EMAIL_FROM'),
+  EMAIL_SENDER: optional('EMAIL_SENDER'),
+  EMAIL_REPLY: optional('EMAIL_REPLY'),
+  NODE_ENV: optional('NODE_ENV'),
 
   // Stripe Configuration
   STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY || '',

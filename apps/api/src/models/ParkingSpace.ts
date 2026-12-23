@@ -45,7 +45,7 @@ const parkingSpaceSchema: Schema = new mongoose.Schema(
     toJSON: {
       virtuals: true,
       versionKey: false,
-      transform: (doc, ret) => {
+      transform: (doc, ret: any) => {
         ret.id = ret._id;
         delete ret._id;
       },

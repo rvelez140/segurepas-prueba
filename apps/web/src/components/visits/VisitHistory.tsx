@@ -1,40 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { useMyVisits } from '../../hooks/useMyVisits';
 import styles from '../../styles/visits.module.css';
-import { VisitResponse } from '../../types/visit.types';
-import { getVisitsByResidentId } from '../../api/visit.api';
-import { loadToken, setAuthToken } from '../../services/auth.service';
-import { getAuthenticatedUser } from '../../api/auth.api';
 
 const VisitHistory: React.FC = () => {
-  const [visits, setVisits] = useState<VisitResponse[] | null>(null);
-  const [pastVisits, setPastVisits] = useState<VisitResponse[] | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const getVisits = async () => {
-      try {
-        const token = loadToken();
-        setAuthToken(token);
-        const user = await getAuthenticatedUser();
-        setVisits(await getVisitsByResidentId(user._id));
-        setIsLoading(false);
-      } catch (error) {
-        console.error(`Ocurrio un error al obtener visitas`, error);
-      }
-    };
-
-    const validateVisits = async () => {
-      setPastVisits(
-        visits?.filter(
-          (visit) =>
-            visit.authorization.state === 'finalizada' || visit.authorization.state === 'rechazada'
-        ) as VisitResponse[]
-      );
-    };
-
-    getVisits();
-    validateVisits();
-  }, [visits]);
+  const { visits, isLoading } = useMyVisits();
+  const pastVisits = visits.filter((visit) =>
+    ['finalizada', 'rechazada'].includes(visit.authorization.state)
+  );
 
   return (
     <div className={styles.section}>

@@ -169,7 +169,10 @@ class PayPalPaymentService {
       }
     );
 
-    const paypalSubscription: PayPalSubscription = await response.json();
+    const paypalSubscription: PayPalSubscription & { custom_id?: string } = await response.json();
+    if (!response.ok || paypalSubscription.status !== 'ACTIVE' || paypalSubscription.custom_id !== String(userId)) {
+      throw new Error('La suscripción no está activa o no pertenece a este usuario');
+    }
 
     // Calcular fecha de fin basado en el ciclo
     const startDate = new Date(paypalSubscription.start_time);
@@ -271,6 +274,30 @@ class PayPalPaymentService {
     await subscription.save();
 
     return subscription;
+  }
+
+  /**
+   * Pregunta a PayPal si el aviso es suyo. Sin PAYPAL_WEBHOOK_ID no se acepta ninguno.
+   */
+  async isWebhookAuthentic(headers: Record<string, unknown>, event: unknown): Promise<boolean> {
+    const webhookId = process.env.PAYPAL_WEBHOOK_ID;
+    if (!webhookId) return false;
+    const accessToken = await this.getAccessToken();
+    const response = await fetch(`${this.getBaseUrl()}/v1/notifications/verify-webhook-signature`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+      body: JSON.stringify({
+        auth_algo: headers['paypal-auth-algo'],
+        cert_url: headers['paypal-cert-url'],
+        transmission_id: headers['paypal-transmission-id'],
+        transmission_sig: headers['paypal-transmission-sig'],
+        transmission_time: headers['paypal-transmission-time'],
+        webhook_id: webhookId,
+        webhook_event: event,
+      }),
+    });
+    const data = await response.json();
+    return data.verification_status === 'SUCCESS';
   }
 
   /**

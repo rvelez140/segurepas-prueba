@@ -1,3 +1,4 @@
+import { authLimiter } from '../middlewares/rateLimitMiddleware';
 import express from 'express';
 import { magicLinkController } from '../controllers/magicLinkController';
 import { authMiddleware } from '../middlewares/authMiddleware';
@@ -26,7 +27,7 @@ const router = express.Router();
  *       200:
  *         description: Enlace enviado (o mensaje genérico por seguridad)
  */
-router.post('/create', magicLinkController.createMagicLink);
+router.post('/create', authLimiter, magicLinkController.createMagicLink);
 
 /**
  * @swagger
@@ -51,7 +52,7 @@ router.post('/create', magicLinkController.createMagicLink);
  *       400:
  *         description: Token inválido o expirado
  */
-router.post('/verify', magicLinkController.verifyMagicLink);
+router.post('/verify', authLimiter, magicLinkController.verifyMagicLink);
 
 /**
  * @swagger

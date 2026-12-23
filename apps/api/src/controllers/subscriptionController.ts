@@ -1,3 +1,4 @@
+import { SubscriptionStatus } from '../interfaces/ISubscription';
 import { Request, Response } from 'express';
 import { stripePaymentService } from '../services/StripePaymentService';
 import { paypalPaymentService } from '../services/PayPalPaymentService';
@@ -127,7 +128,7 @@ export class SubscriptionController {
 
       const subscription = await Subscription.findOne({
         userId,
-        status: { $in: ['active', 'trial'] },
+        status: { $in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIAL] },
       }).sort({ createdAt: -1 });
 
       res.status(200).json({
@@ -221,6 +222,10 @@ export class SubscriptionController {
     try {
       const webhookEvent = req.body;
 
+      if (!(await paypalPaymentService.isWebhookAuthentic(req.headers, webhookEvent))) {
+        res.status(400).json({ success: false, message: 'Firma de webhook inválida' });
+        return;
+      }
       await paypalPaymentService.handleWebhook(webhookEvent);
 
       res.status(200).json({ received: true });

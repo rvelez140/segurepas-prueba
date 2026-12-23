@@ -458,6 +458,21 @@ describe('SubscriptionController', () => {
   });
 
   describe('paypalWebhook', () => {
+    beforeEach(() => {
+      (paypalPaymentService.isWebhookAuthentic as jest.Mock).mockResolvedValue(true);
+    });
+
+    it('debería rechazar un aviso que PayPal no confirma', async () => {
+      (paypalPaymentService.isWebhookAuthentic as jest.Mock).mockResolvedValue(false);
+      (paypalPaymentService.handleWebhook as jest.Mock).mockClear();
+      const res = mockResponse();
+
+      await subscriptionController.paypalWebhook(mockRequest({ body: {} }) as any, res as any);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(paypalPaymentService.handleWebhook).not.toHaveBeenCalled();
+    });
+
     it('debería procesar webhook de PayPal exitosamente', async () => {
       const req = mockRequest({
         body: {

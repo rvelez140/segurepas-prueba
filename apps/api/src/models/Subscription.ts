@@ -77,7 +77,7 @@ const subscriptionSchema: Schema = new mongoose.Schema(
     timestamps: true,
     toJSON: {
       virtuals: true,
-      transform: function (doc, ret) {
+      transform: function (doc, ret: any) {
         delete ret.__v;
         ret.id = ret._id;
         delete ret._id;

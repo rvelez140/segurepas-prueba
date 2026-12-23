@@ -1,3 +1,4 @@
+import { jwtSecret } from '../utils/jwtSecret';
 import { Server as HTTPServer } from 'http';
 import { Server as SocketIOServer, Socket } from 'socket.io';
 import jwt from 'jsonwebtoken';
@@ -29,7 +30,7 @@ class WebSocketService {
           return next(new Error('No autorizado - Token requerido'));
         }
 
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || '');
+        const decoded = jwt.verify(token, jwtSecret());
         (socket as any).user = decoded;
         next();
       } catch (error) {

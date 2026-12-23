@@ -129,11 +129,10 @@ DeviceSchema.index({ userId: 1, isActive: 1 });
 DeviceSchema.index({ userId: 1, lastActive: -1 });
 
 // Middleware para actualizar lastActive en cada actualización
-DeviceSchema.pre('save', function(next) {
+DeviceSchema.pre('save', function() {
   if (this.isModified('isActive') && this.isActive) {
     this.lastActive = new Date();
   }
-  next();
 });
 
 // Método para desactivar dispositivo

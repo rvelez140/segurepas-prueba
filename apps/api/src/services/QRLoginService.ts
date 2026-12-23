@@ -1,3 +1,4 @@
+import { jwtSecret } from '../utils/jwtSecret';
 import { Request } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import QRCode from 'qrcode';
@@ -105,7 +106,7 @@ export class QRLoginService {
         role: user.role,
         email: user.auth.email,
       },
-      process.env.JWT_SECRET || 'secret',
+      jwtSecret(),
       { expiresIn: '7d' } // Token válido por 7 días para QR login
     );
 

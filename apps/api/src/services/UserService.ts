@@ -1,3 +1,4 @@
+import bcrypt from 'bcryptjs';
 import { User } from '../models/User';
 import { IUser, GuardShift, Resident, Guard } from '../interfaces/IUser';
 import { Types } from 'mongoose';
@@ -81,6 +82,11 @@ export class UserService {
       ...updateData,
       updateDate: new Date(),
     });
+
+    // findByIdAndUpdate no pasa por el hook que cifra la contraseña
+    if (flattenedUpdate['auth.password']) {
+      flattenedUpdate['auth.password'] = await bcrypt.hash(flattenedUpdate['auth.password'], 10);
+    }
 
     return await User.findByIdAndUpdate(id, { $set: flattenedUpdate }, { new: true }).exec();
   }

@@ -1,4 +1,7 @@
 import nodemailer from 'nodemailer';
+
+type Transporter = ReturnType<typeof nodemailer.createTransport>;
+type SentMessage = Awaited<ReturnType<Transporter['sendMail']>>;
 import { IVisit } from '../interfaces/IVisit';
 import { UserService } from './UserService';
 import { IUser } from '../interfaces/IUser';
@@ -10,7 +13,7 @@ import { getApiConfig, isApiAvailable } from '../utils/apiConfigHelper';
 import { ApiProvider } from '../interfaces/IApiConfig';
 
 class NotificationService {
-  private transporter: nodemailer.Transporter | null = null;
+  private transporter: Transporter | null = null;
   private config: Record<string, string> = {};
   private lastConfigHash: string = '';
 
@@ -24,7 +27,7 @@ class NotificationService {
   /**
    * Obtiene o crea el transporter de email con la configuración actual
    */
-  private async ensureTransporter(): Promise<nodemailer.Transporter> {
+  private async ensureTransporter(): Promise<Transporter> {
     this.config = await getApiConfig(ApiProvider.EMAIL);
 
     if (!this.config.EMAIL_USER || !this.config.EMAIL_PASSWORD) {
@@ -64,7 +67,7 @@ class NotificationService {
     toResident: string,
     toVisit: string,
     visitData: IVisit
-  ): Promise<nodemailer.SentMessageInfo[]> {
+  ): Promise<SentMessage[]> {
     const transporter = await this.ensureTransporter();
     const defaultOptions = this.getDefaultMailOptions();
 
@@ -114,7 +117,7 @@ class NotificationService {
       `,
     };
 
-    const emailInfo: nodemailer.SentMessageInfo[] = [
+    const emailInfo: SentMessage[] = [
       await transporter.sendMail(residentMailOptions),
       await transporter.sendMail(visitMailOptions),
     ];
@@ -127,7 +130,7 @@ class NotificationService {
     toVisit: string,
     visitData: IVisit,
     guardName: string
-  ): Promise<nodemailer.SentMessageInfo[]> {
+  ): Promise<SentMessage[]> {
     const transporter = await this.ensureTransporter();
     const defaultOptions = this.getDefaultMailOptions();
 
@@ -199,7 +202,7 @@ class NotificationService {
       `,
     };
 
-    const emailInfo: nodemailer.SentMessageInfo[] = [
+    const emailInfo: SentMessage[] = [
       await transporter.sendMail(residentMailOptions),
       await transporter.sendMail(visitMailOptions),
     ];
@@ -228,7 +231,7 @@ class NotificationService {
     userEmail: string,
     userName: string,
     subscription: ISubscription
-  ): Promise<nodemailer.SentMessageInfo> {
+  ): Promise<SentMessage> {
     const transporter = await this.ensureTransporter();
     const defaultOptions = this.getDefaultMailOptions();
 
@@ -275,7 +278,7 @@ class NotificationService {
     userEmail: string,
     userName: string,
     payment: IPayment
-  ): Promise<nodemailer.SentMessageInfo> {
+  ): Promise<SentMessage> {
     const transporter = await this.ensureTransporter();
     const defaultOptions = this.getDefaultMailOptions();
 
@@ -314,7 +317,7 @@ class NotificationService {
     userEmail: string,
     userName: string,
     payment: IPayment
-  ): Promise<nodemailer.SentMessageInfo> {
+  ): Promise<SentMessage> {
     const transporter = await this.ensureTransporter();
     const defaultOptions = this.getDefaultMailOptions();
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
@@ -354,7 +357,7 @@ class NotificationService {
     userEmail: string,
     userName: string,
     subscription: ISubscription
-  ): Promise<nodemailer.SentMessageInfo> {
+  ): Promise<SentMessage> {
     const transporter = await this.ensureTransporter();
     const defaultOptions = this.getDefaultMailOptions();
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
@@ -395,7 +398,7 @@ class NotificationService {
     userName: string,
     subscription: ISubscription,
     daysUntilRenewal: number
-  ): Promise<nodemailer.SentMessageInfo> {
+  ): Promise<SentMessage> {
     const transporter = await this.ensureTransporter();
     const defaultOptions = this.getDefaultMailOptions();
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
@@ -437,7 +440,7 @@ class NotificationService {
     userEmail: string,
     userName: string,
     subscription: ISubscription
-  ): Promise<nodemailer.SentMessageInfo> {
+  ): Promise<SentMessage> {
     const transporter = await this.ensureTransporter();
     const defaultOptions = this.getDefaultMailOptions();
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';

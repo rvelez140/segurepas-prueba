@@ -5,7 +5,7 @@
 #===============================================================================
 # ISO 27001 - A.12.1.1: Procedimientos de operacion documentados
 #
-# Este script configura e inicia SecurePass con las credenciales de fabrica.
+# Este script configura e inicia SecurePass con claves generadas en el momento.
 # Uso: ./scripts/quick-start.sh
 #===============================================================================
 
@@ -49,13 +49,7 @@ echo -e "${GREEN}✓ Directorio del proyecto: $PROJECT_ROOT${NC}"
 # Copiar archivo de configuracion de fabrica si no existe .env
 echo -e "${YELLOW}[2/6] Configurando variables de entorno...${NC}"
 if [ ! -f ".env" ]; then
-    if [ -f ".env.factory" ]; then
-        cp .env.factory .env
-        echo -e "${GREEN}✓ Archivo .env creado desde .env.factory${NC}"
-    else
-        echo -e "${RED}Error: No se encontro .env.factory${NC}"
-        exit 1
-    fi
+    ./scripts/generate-env.sh
 else
     echo -e "${YELLOW}! Archivo .env ya existe, usando configuracion existente${NC}"
 fi
@@ -123,19 +117,8 @@ while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
     sleep 2
 done
 
-# Mostrar credenciales de fabrica
 echo ""
-echo -e "${GREEN}╔══════════════════════════════════════════════════════════════╗${NC}"
-echo -e "${GREEN}║              SecurePass Iniciado Exitosamente                ║${NC}"
-echo -e "${GREEN}╚══════════════════════════════════════════════════════════════╝${NC}"
-echo ""
-echo -e "${BLUE}╔══════════════════════════════════════════════════════════════╗${NC}"
-echo -e "${BLUE}║                CREDENCIALES DE ACCESO                        ║${NC}"
-echo -e "${BLUE}╠══════════════════════════════════════════════════════════════╣${NC}"
-echo -e "${BLUE}║  Email:     factory@securepass.local                         ║${NC}"
-echo -e "${BLUE}║  Usuario:   factory_admin                                    ║${NC}"
-echo -e "${BLUE}║  Password:  Factory@SecureP@ss2024!                          ║${NC}"
-echo -e "${BLUE}╚══════════════════════════════════════════════════════════════╝${NC}"
+echo -e "${GREEN}SecurePass iniciado. Entra con ADMIN_EMAIL y ADMIN_PASSWORD de tu archivo .env${NC}"
 echo ""
 echo -e "${YELLOW}╔══════════════════════════════════════════════════════════════╗${NC}"
 echo -e "${YELLOW}║  URLS DE ACCESO:                                             ║${NC}"
@@ -144,13 +127,6 @@ echo -e "${YELLOW}║  Web App:     http://localhost:52341                      
 echo -e "${YELLOW}║  API:         http://localhost:48721                         ║${NC}"
 echo -e "${YELLOW}║  API Health:  http://localhost:48721/health                  ║${NC}"
 echo -e "${YELLOW}╚══════════════════════════════════════════════════════════════╝${NC}"
-echo ""
-echo -e "${RED}╔══════════════════════════════════════════════════════════════╗${NC}"
-echo -e "${RED}║  ⚠️  ADVERTENCIA DE SEGURIDAD ISO 27001                       ║${NC}"
-echo -e "${RED}╠══════════════════════════════════════════════════════════════╣${NC}"
-echo -e "${RED}║  Cambie las credenciales de fabrica inmediatamente           ║${NC}"
-echo -e "${RED}║  despues del primer inicio de sesion.                        ║${NC}"
-echo -e "${RED}╚══════════════════════════════════════════════════════════════╝${NC}"
 echo ""
 echo "Para ver los logs: $COMPOSE_CMD logs -f"
 echo "Para detener: $COMPOSE_CMD down"

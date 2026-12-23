@@ -8,6 +8,7 @@ import { IUser } from '../interfaces/IUser';
 import { ReportService } from '../services/ReportService';
 import { StorageService } from '../services/StorageService';
 import { OCRService } from '../services/OCRService';
+import { AuthenticatedRequest } from '../types/auth.types';
 import { AccessListService } from '../services/AccessListService';
 
 export const visitController = {
@@ -122,7 +123,11 @@ export const visitController = {
       const { document } = req.params;
       const data = req.body;
 
-      const updatedVisit = await VisitService.updateVisitData(document, data);
+      const user = (req as AuthenticatedRequest).user;
+      const updatedVisit =
+        user?.role === 'residente'
+          ? await VisitService.updateVisitData(document, data, String(user._id))
+          : await VisitService.updateVisitData(document, data);
       if (!updatedVisit) {
         res.status(404).json({ message: 'Visita no encontrada' });
         return;

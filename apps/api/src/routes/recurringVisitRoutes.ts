@@ -3,6 +3,7 @@ import { recurringVisitController } from '../controllers/recurringVisitControlle
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware';
 import { createLimiter, readLimiter } from '../middlewares/rateLimitMiddleware';
 import { auditMiddleware } from '../middlewares/auditMiddleware';
+import { forceOwnId, recurringOwnerOr } from '../middlewares/accessMiddleware';
 import { AuditAction } from '../interfaces/IAuditLog';
 
 const router = Router();
@@ -47,6 +48,8 @@ router.get(
 router.put(
   '/recurring-visits/:id',
   roleMiddleware(['residente', 'admin']),
+  recurringOwnerOr('id', 'admin'),
+  forceOwnId('resident'),
   auditMiddleware(AuditAction.VISIT_UPDATE, 'recurring-visit'),
   recurringVisitController.update
 );
@@ -55,6 +58,7 @@ router.put(
 router.delete(
   '/recurring-visits/:id',
   roleMiddleware(['residente', 'admin']),
+  recurringOwnerOr('id', 'admin'),
   auditMiddleware(AuditAction.VISIT_DELETE, 'recurring-visit'),
   recurringVisitController.deactivate
 );

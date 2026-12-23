@@ -1,3 +1,4 @@
+import { jwtSecret } from '../utils/jwtSecret';
 import { Request } from 'express';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
@@ -91,7 +92,7 @@ export class MagicLinkService {
         role: user.role,
         email: user.auth.email,
       },
-      process.env.JWT_SECRET || 'secret',
+      jwtSecret(),
       { expiresIn: '7d' } // Token válido por 7 días para magic links
     );
 
@@ -113,7 +114,7 @@ export class MagicLinkService {
       service: 'gmail',
       auth: {
         user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
+        pass: process.env.EMAIL_PASSWORD || process.env.EMAIL_PASS,
       },
     });
 

@@ -8,25 +8,10 @@ Este documento detalla las mejoras de seguridad implementadas y las recomendacio
 
 ## MEJORAS IMPLEMENTADAS
 
-### 1. Usuario de Fabrica Seguro (ISO 27001 - A.9.2.1, A.9.4.3)
+### 1. Primer administrador (A.9.2.1, A.9.4.3)
 
-**Archivos modificados:**
-- `apps/api/src/utils/initAdminUser.ts`
-- `.env.factory`
-
-**Mejoras:**
-- Credenciales de fabrica robustas con contrasena que cumple ISO 27001
-- Validacion de fortaleza de contrasena (12+ caracteres, mayusculas, minusculas, numeros, simbolos)
-- Deteccion automatica de contrasenas de fabrica conocidas
-- Advertencias de seguridad en consola durante inicio
-- Registro de auditoria cuando se crea el usuario de fabrica
-
-**Credenciales de fabrica:**
-```
-Email:    factory@securepass.local
-Usuario:  factory_admin
-Password: Factory@SecureP@ss2024!
-```
+El primer administrador se crea al arrancar con `ADMIN_EMAIL` y `ADMIN_PASSWORD`. No hay usuario ni clave de
+fábrica: si falta la clave o es débil, no se crea. Las claves que estuvieron publicadas en este repositorio se rechazan.
 
 ---
 
@@ -183,7 +168,7 @@ gpg --encrypt --recipient backup@securepass.com backup.tar.gz
 
 | Control | Descripcion | Estado | Notas |
 |---------|-------------|--------|-------|
-| A.9.2.1 | Registro de usuario | Implementado | Usuario fabrica con auditoria |
+| A.9.2.1 | Registro de usuario | Implementado | Administrador inicial con auditoria |
 | A.9.2.3 | Derechos de acceso privilegiados | Implementado | Roles admin/guardia/residente |
 | A.9.4.2 | Procedimientos seguros de inicio | Parcial | Falta bloqueo de cuenta |
 | A.9.4.3 | Sistema de gestion de contrasenas | Implementado | Validacion robusta |
@@ -202,7 +187,7 @@ gpg --encrypt --recipient backup@securepass.com backup.tar.gz
 
 ## PROXIMOS PASOS RECOMENDADOS
 
-1. **Inmediato**: Cambiar credenciales de fabrica despues de instalacion
+1. **Inmediato**: Cambiar cualquier clave de una instalacion hecha con las credenciales de fabrica antiguas
 2. **Corto plazo**: Implementar bloqueo de cuenta y rotacion de secrets
 3. **Mediano plazo**: Configurar backups automatizados y monitoreo
 4. **Largo plazo**: Auditorias de seguridad periodicas y pruebas de penetracion

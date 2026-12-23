@@ -1,3 +1,4 @@
+import { jwtSecret } from '../utils/jwtSecret';
 import jwt from 'jsonwebtoken';
 import 'dotenv/config';
 import { Request, Response } from 'express';
@@ -135,7 +136,7 @@ export const authController = {
           role: user.role,
           email: user.auth.email,
         },
-        `${process.env.JWT_SECRET}`,
+        jwtSecret(),
         { expiresIn: '7d' }
       );
 

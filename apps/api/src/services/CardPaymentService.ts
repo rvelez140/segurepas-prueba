@@ -11,12 +11,12 @@ import { UserService } from './UserService';
  * Servicio para procesar pagos únicos con tarjeta
  */
 class CardPaymentService {
-  private stripe: Stripe;
+  private client?: Stripe;
 
-  constructor() {
-    this.stripe = new Stripe(env.STRIPE_SECRET_KEY || '', {
-      apiVersion: '2025-02-24.acacia',
-    });
+  // Se crea al usarlo: así la API arranca aunque no se cobre con tarjeta
+  private get stripe(): Stripe {
+    if (!env.STRIPE_SECRET_KEY) throw new Error('El pago con tarjeta no está configurado');
+    return (this.client ??= new Stripe(env.STRIPE_SECRET_KEY, { apiVersion: '2025-02-24.acacia' }));
   }
 
   /**
